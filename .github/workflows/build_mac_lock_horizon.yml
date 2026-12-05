@@ -1,7 +1,7 @@
 name: Build macOS arm64 (lock horizon)
 
-# Build personale: ElegooSlicer v1.5.3.5 + opzione "Lock horizon" per i 3D mouse
-# (port di bambulab/BambuStudio#11928). Parte a ogni push sui rami lock-horizon-*.
+# ElegooSlicer v1.5.3.5 plus the "Lock horizon" option for 3D mouse devices
+# (port of bambulab/BambuStudio#11928). Runs on every push to lock-horizon-* branches.
 on:
   push:
     branches:
@@ -48,7 +48,7 @@ jobs:
 
       - name: Build slicer
         run: |
-          # Gli asset web sono release pubbliche: l'header con token vuoto non serve.
+          # Web assets are public releases, the empty bearer token header is not needed
           sed -i '' 's/-H "Authorization: Bearer \$GIT_TOKEN" //' scripts/download_web_dep.sh
           ./build_release_macos.sh -s -x -w -1 -a arm64 -t 10.15
 

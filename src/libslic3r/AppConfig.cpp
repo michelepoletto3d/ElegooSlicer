@@ -1413,6 +1413,7 @@ void AppConfig::set_mouse_device(const std::string& name, double translation_spe
     it->second["invert_yaw"] = invert_yaw ? "1" : "0";
     it->second["invert_pitch"] = invert_pitch ? "1" : "0";
     it->second["invert_roll"] = invert_roll ? "1" : "0";
+    // Elegoo: 3D mouse horizon lock
     it->second["lock_horizon"] = lock_horizon ? "1" : "0";
 }
 

@@ -352,7 +352,7 @@ bool Mouse3DController::State::apply(const Mouse3DController::Params &params, Ca
             if (params.swap_yz)
                 rot = Vec3d(rot.x(), -rot.z(), rot.y());
             rot = Vec3d(rot.x() * pitchmult, rot.y() * yawmult, rot.z() * rollmult);
-            // With the horizon locked, orbit on a sphere instead and drop the roll component.
+            // Elegoo: With the horizon locked, orbit on a sphere instead and drop the roll component.
             if (params.lock_horizon)
                 camera.rotate_on_sphere(- rot.z(), rot.x(), true);
             else
@@ -664,6 +664,7 @@ void Mouse3DController::render_settings_dialog(GLCanvas3D& canvas) const
             }
             ImGui::Dummy({0.0, 0.0});
             ImGui::SameLine(max_left_size + max_slider_txt_size - imgui.get_slider_icon_size().x + + space_size);
+            // Elegoo: Lock horizon option, keeps the horizon level while rotating with a 3D mouse
             bool lock_horizon = params_copy.lock_horizon;
             if (imgui.bbl_checkbox(_L("Lock horizon"), lock_horizon)) {
                 params_copy.lock_horizon = lock_horizon;

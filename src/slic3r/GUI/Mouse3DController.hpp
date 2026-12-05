@@ -68,7 +68,7 @@ class Mouse3DController
         bool                                     invert_yaw{ false };
         bool                                     invert_pitch{ false };
         bool                                     invert_roll{ false };
-        // Whether to keep the horizon level while rotating or not.
+        // Elegoo: Whether to keep the horizon level while rotating or not.
         bool                                     lock_horizon{ false };
     };
 

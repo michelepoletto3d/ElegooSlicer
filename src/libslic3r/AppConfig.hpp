@@ -371,6 +371,7 @@ public:
 		{ return get_3dmouse_device_numeric_value(name, "invert_pitch", invert); }
 	bool get_mouse_device_invert_roll(const std::string& name, bool& invert) const
 		{ return get_3dmouse_device_numeric_value(name, "invert_roll", invert); }
+	// Elegoo: 3D mouse horizon lock
 	bool get_mouse_device_lock_horizon(const std::string& name, bool& lock) const
 		{ return get_3dmouse_device_numeric_value(name, "lock_horizon", lock); }
 
