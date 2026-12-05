@@ -68,6 +68,8 @@ class Mouse3DController
         bool                                     invert_yaw{ false };
         bool                                     invert_pitch{ false };
         bool                                     invert_roll{ false };
+        // Whether to keep the horizon level while rotating or not.
+        bool                                     lock_horizon{ false };
     };
 
 	// Queue of the 3DConnexion input events (translations, rotations, button presses).

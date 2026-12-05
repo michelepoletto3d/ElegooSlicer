@@ -1,0 +1,67 @@
+name: Build macOS arm64 (lock horizon)
+
+# Build personale: ElegooSlicer v1.5.3.5 + opzione "Lock horizon" per i 3D mouse
+# (port di bambulab/BambuStudio#11928). Parte a ogni push sui rami lock-horizon-*.
+on:
+  push:
+    branches:
+      - 'lock-horizon-*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ElegooSlicer macOS arm64
+    runs-on: macos-14
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: 'true'
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.28.0"
+
+      - name: Install tools
+        run: brew install automake texinfo libtool ninja
+
+      - name: Restore deps cache
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: deps/build/arm64
+          key: macos-arm64-elegoo-deps-${{ hashFiles('deps/**') }}
+
+      - name: Build deps
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: ./build_release_macos.sh -dx -1 -a arm64 -t 10.15
+
+      - name: Save deps cache
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: deps/build/arm64
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build slicer
+        run: |
+          # Gli asset web sono release pubbliche: l'header con token vuoto non serve.
+          sed -i '' 's/-H "Authorization: Bearer \$GIT_TOKEN" //' scripts/download_web_dep.sh
+          ./build_release_macos.sh -s -x -w -1 -a arm64 -t 10.15
+
+      - name: Ad-hoc sign and create DMG
+        run: |
+          APP=build/arm64/ElegooSlicer/ElegooSlicer.app
+          codesign --deep --force --sign - --entitlements scripts/disable_validation.entitlements "$APP"
+          rm -rf build/arm64/ElegooSlicer/ElegooSlicer_profile_validator.app
+          ln -s /Applications build/arm64/ElegooSlicer/Applications
+          hdiutil create -volname "ElegooSlicer" -srcfolder build/arm64/ElegooSlicer -ov -format UDZO ElegooSlicer_Mac_arm64_lock_horizon.dmg
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElegooSlicer_Mac_arm64_lock_horizon
+          path: ElegooSlicer_Mac_arm64_lock_horizon.dmg

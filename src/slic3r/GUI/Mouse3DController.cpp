@@ -352,7 +352,11 @@ bool Mouse3DController::State::apply(const Mouse3DController::Params &params, Ca
             if (params.swap_yz)
                 rot = Vec3d(rot.x(), -rot.z(), rot.y());
             rot = Vec3d(rot.x() * pitchmult, rot.y() * yawmult, rot.z() * rollmult);
-            camera.rotate_local_around_target(Vec3d(rot.x(), - rot.z(), rot.y()));
+            // With the horizon locked, orbit on a sphere instead and drop the roll component.
+            if (params.lock_horizon)
+                camera.rotate_on_sphere(- rot.z(), rot.x(), true);
+            else
+                camera.rotate_local_around_target(Vec3d(rot.x(), - rot.z(), rot.y()));
 	    } else {
 	    	assert(input_queue_item.is_buttons());
 	        switch (input_queue_item.type_or_buttons) {
@@ -386,6 +390,7 @@ void Mouse3DController::load_config(const AppConfig &appconfig)
         bool   invert_yaw           = false;
         bool   invert_pitch         = false;
         bool   invert_roll          = false;
+        bool   lock_horizon         = false;
         appconfig.get_mouse_device_translation_speed(device_name, translation_speed);
 	    appconfig.get_mouse_device_translation_deadzone(device_name, translation_deadzone);
 	    appconfig.get_mouse_device_rotation_speed(device_name, rotation_speed);
@@ -398,6 +403,7 @@ void Mouse3DController::load_config(const AppConfig &appconfig)
         appconfig.get_mouse_device_invert_yaw(device_name, invert_yaw);
         appconfig.get_mouse_device_invert_pitch(device_name, invert_pitch);
         appconfig.get_mouse_device_invert_roll(device_name, invert_roll);
+        appconfig.get_mouse_device_lock_horizon(device_name, lock_horizon);
         // clamp to valid values
 	    Params params;
 	    params.translation.scale = Params::DefaultTranslationScale * std::clamp(translation_speed, Params::MinTranslationScale, Params::MaxTranslationScale);
@@ -412,6 +418,7 @@ void Mouse3DController::load_config(const AppConfig &appconfig)
         params.invert_yaw = invert_yaw;
         params.invert_pitch = invert_pitch;
         params.invert_roll = invert_roll;
+        params.lock_horizon = lock_horizon;
         m_params_by_device[device_name] = std::move(params);
 	}
 }
@@ -428,7 +435,7 @@ void Mouse3DController::save_config(AppConfig &appconfig) const
 	    // Store current device parameters into the config
         appconfig.set_mouse_device(device_name, params.translation.scale / Params::DefaultTranslationScale, params.translation.deadzone,
             params.rotation.scale / Params::DefaultRotationScale, params.rotation.deadzone, params.zoom.scale / Params::DefaultZoomScale,
-            params.swap_yz, params.invert_x, params.invert_y, params.invert_z, params.invert_yaw, params.invert_pitch, params.invert_roll);
+            params.swap_yz, params.invert_x, params.invert_y, params.invert_z, params.invert_yaw, params.invert_pitch, params.invert_roll, params.lock_horizon);
     }
 }
 
@@ -657,6 +664,19 @@ void Mouse3DController::render_settings_dialog(GLCanvas3D& canvas) const
             }
             ImGui::Dummy({0.0, 0.0});
             ImGui::SameLine(max_left_size + max_slider_txt_size - imgui.get_slider_icon_size().x + + space_size);
+            bool lock_horizon = params_copy.lock_horizon;
+            if (imgui.bbl_checkbox(_L("Lock horizon"), lock_horizon)) {
+                params_copy.lock_horizon = lock_horizon;
+                params_changed = true;
+                if (lock_horizon) {
+                    // Level the view, or any roll already accumulated stays frozen in place.
+                    Plater *plater = wxGetApp().plater();
+                    if (plater != nullptr) {
+                        plater->get_camera().recover_from_free_camera();
+                        plater->set_current_canvas_as_dirty();
+                    }
+                }
+            }
 
 #if ENABLE_3DCONNEXION_DEVICES_DEBUG_OUTPUT
             ImGui::Separator();
